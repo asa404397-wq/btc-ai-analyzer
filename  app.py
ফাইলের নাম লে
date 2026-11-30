@@ -1,0 +1,38 @@
+import streamlit as st
+import yfinance as yf
+import pandas as pd
+
+st.set_page_config(page_title="BTC AI Analyzer", page_icon="₿")
+
+st.title("₿ BTC AI Analyzer")
+st.subheader("Quotex 1-Minute Market Observer")
+
+if st.button("REFRESH BTC"):
+    data = yf.download("BTC-USD", period="1d", interval="1m", progress=False)
+
+    if data.empty:
+        st.error("BTC data পাওয়া যায়নি।")
+    else:
+        close = data["Close"].squeeze()
+        price = float(close.iloc[-1])
+        ema9 = close.ewm(span=9).mean()
+        ema21 = close.ewm(span=21).mean()
+
+        st.metric("BTC Price", f"${price:,.2f}")
+        st.metric("EMA 9", f"{ema9.iloc[-1]:,.2f}")
+        st.metric("EMA 21", f"{ema21.iloc[-1]:,.2f}")
+
+        if ema9.iloc[-1] > ema21.iloc[-1]:
+            st.success("UP TREND")
+        elif ema9.iloc[-1] < ema21.iloc[-1]:
+            st.error("DOWN TREND")
+        else:
+            st.warning("WAIT")
+
+        st.line_chart(pd.DataFrame({
+            "BTC": close.tail(60),
+            "EMA 9": ema9.tail(60),
+            "EMA 21": ema21.tail(60)
+        }))
+
+st.caption("পরীক্ষামূলক বিশ্লেষণ—লাভের নিশ্চয়তা নেই।")
